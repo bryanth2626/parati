@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Ti ♡</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:Georgia,serif;width:100vw;height:100vh}
+
+#intro{
+  position:fixed;inset:0;background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:1000;cursor:pointer;transition:opacity 1.2s ease;
+}
+#intro.fade-out{opacity:0;pointer-events:none}
+#intro-title{
+  font-size:clamp(2rem,8vw,4rem);color:#ff4d8f;
+  text-shadow:0 0 30px #ff4d8f,0 0 60px #ff006a;
+  letter-spacing:6px;animation:glow 2s ease-in-out infinite;margin-bottom:1rem;
+}
+#intro-sub{color:#ff80b3;font-size:clamp(0.8rem,3vw,1rem);letter-spacing:3px;opacity:0.8;margin-bottom:3rem}
+#enter-btn{
+  border:1px solid #ff4d8f;color:#ff4d8f;background:transparent;
+  padding:14px 40px;font-size:1rem;letter-spacing:4px;cursor:pointer;
+  font-family:Georgia,serif;transition:all 0.3s;text-transform:uppercase;
+}
+#enter-btn:hover{background:rgba(255,77,143,0.15);box-shadow:0 0 20px #ff4d8f}
+
+#warp{
+  position:fixed;inset:0;background:#000;
+  display:flex;align-items:center;justify-content:center;
+  z-index:999;opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+#warp.active{opacity:1;pointer-events:all}
+#warp canvas{position:absolute;inset:0;width:100%;height:100%}
+#warp-text{
+  position:relative;color:#fff;font-size:clamp(1rem,4vw,1.6rem);
+  letter-spacing:6px;text-align:center;z-index:2;
+  animation:wt 0.5s ease-in-out infinite alternate;
+}
+@keyframes wt{from{opacity:0.4;transform:scale(0.95)}to{opacity:1;transform:scale(1.05)}}
+
+#galaxy{position:fixed;inset:0;opacity:0;transition:opacity 1.5s ease;overflow:hidden}
+#galaxy.visible{opacity:1}
+#galaxy-canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* orbit container — centrado, gira en Y como un planeta */
+#orbit-ring{
+  position:absolute;
+  left:50%;top:58%;
+  transform:translate(-50%,-50%);
+  transform-style:preserve-3d;
+  animation:orbitSpin 18s linear infinite;
+  width:0;height:0;
+}
+@keyframes orbitSpin{
+  from{transform:translate(-50%,-50%) rotateY(0deg)}
+  to{transform:translate(-50%,-50%) rotateY(360deg)}
+}
+
+.orbit-item{
+  position:absolute;
+  left:0;
+  top:0;
+  transform-style:preserve-3d;
+  /* animation:counterSpin 18s linear infinite; */
+}
+@keyframes counterSpin{
+  from{transform:rotateY(0deg)}
+  to{transform:rotateY(-360deg)}
+}
+
+.photo-bubble{
+  width:80px;height:80px;border-radius:50%;
+  border:2px solid rgba(255,77,143,0.8);
+  overflow:hidden;cursor:pointer;
+  box-shadow:0 0 16px rgba(255,77,143,0.6);
+  transition:box-shadow 0.3s;
+  background:#1a0510;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#ff80b3;font-size:0.6rem;text-align:center;gap:3px;
+}
+.photo-bubble:hover{box-shadow:0 0 30px rgba(255,77,143,1)}
+.photo-bubble img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-bubble .ph-icon{font-size:1.1rem}
+
+.float-phrase{
+  color:#ff80b3;font-size:clamp(0.75rem,2vw,1rem);
+  white-space:nowrap;cursor:default;
+  text-shadow:0 0 12px #ff4d8f,0 0 4px #ff4d8f;
+  padding:4px 8px;
+}
+
+/* heart canvas — centered absolutely above spiral */
+#heart-wrap{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+}
+
+/* spiral canvas — centered */
+#spiral-wrap{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  z-index:8;pointer-events:none;
+}
+
+/* lightbox */
+#lightbox{
+  position:fixed;inset:0;background:rgba(0,0,0,0.92);
+  z-index:500;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.4s;
+}
+#lightbox.open{opacity:1;pointer-events:all}
+#lightbox-img{
+  max-width:85vw;max-height:55vh;border-radius:12px;
+  border:1px solid rgba(255,77,143,0.6);
+  box-shadow:0 0 40px rgba(255,77,143,0.4);object-fit:contain;
+}
+#lightbox-ph{
+  width:min(80vw,320px);height:min(50vh,260px);
+  background:linear-gradient(135deg,#1a0510,#3a0820);
+  border-radius:12px;border:1px solid rgba(255,77,143,0.5);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#ff80b3;gap:12px;font-size:0.85rem;text-align:center;padding:20px;
+}
+#lightbox-caption{
+  margin-top:20px;color:#ff80b3;font-size:clamp(1rem,4vw,1.4rem);
+  text-align:center;letter-spacing:2px;text-shadow:0 0 20px #ff4d8f;max-width:80vw;
+}
+#lightbox-close{
+  position:absolute;top:20px;right:24px;color:#ff4d8f;
+  font-size:2rem;cursor:pointer;background:none;border:none;transition:transform 0.2s;
+}
+#lightbox-close:hover{transform:scale(1.2)}
+
+@keyframes glow{
+  0%,100%{text-shadow:0 0 20px #ff4d8f,0 0 40px #ff006a}
+  50%{text-shadow:0 0 40px #ff4d8f,0 0 80px #ff006a,0 0 100px #ff4d8f}
+}
+
+
+#hint{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  color:rgba(255,77,143,0.45);font-size:0.72rem;letter-spacing:2px;
+  text-align:center;pointer-events:none;animation:hp 3s ease-in-out infinite;
+}
+@keyframes hp{0%,100%{opacity:0.3}50%{opacity:0.7}}
+</style>
+</head>
+<body>
+    
+
+<!-- INTRO -->
+<div id="intro">
+  <canvas id="intro-canvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  <div style="position:relative;z-index:2;text-align:center">
+    <div id="intro-title">Para Ti ♡</div>
+    <div id="intro-sub">una dedicatoria especial</div>
+    <button id="enter-btn" onclick="startWarp()">Entrar ✦</button>
+  </div>
+</div>
+
+<!-- WARP -->
+<div id="warp">
+  <canvas id="warp-canvas"></canvas>
+  <div id="warp-text">Entrando a tu galaxia...</div>
+</div>
+
+<!-- GALAXY -->
+<div id="galaxy">
+  <canvas id="galaxy-canvas"></canvas>
+
+  <!-- SPIRAL / AGUJERO NEGRO -->
+  <div id="spiral-wrap">
+    <canvas id="spiral-canvas"></canvas>
+  </div>
+
+  <!-- CORAZÓN -->
+  <div id="heart-wrap">
+    <canvas id="heart-canvas"></canvas>
+  </div>
+
+  <!-- ORBIT RING: fotos y frases orbitan como planetas -->
+  <div id="orbit-ring">
+    <!-- items se insertan por JS -->
+  </div>
+
+  <div id="hint">✦ Toca una burbuja para ver la foto ✦</div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox">
+  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+  <div id="lightbox-ph" style="display:none">
+    <div style="font-size:2.5rem">📷</div>
+    <div>Agrega tu foto en el código:<br><code style="color:#ff80b3;font-size:0.75rem">src: "foto1.jpg"</code></div>
+  </div>
+  <img id="lightbox-img" src="" alt="" style="display:none">
+  <div id="lightbox-caption"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG — edita aquí tus fotos y frases
+// ══════════════════════════════════════════════
+const photos = [
+  { src:"img/uno.jfif", caption:"Mi amor infinito ♡" },
+  { src:"img/DOS.jfif", caption:"Cada momento contigo es perfecto" },
+  { src:"img/TRES.jfif", caption:"Te elegí a ti entre todo el universo" },
+  { src:"img/CUATRO.jfif", caption:"Eres mi lugar favorito" },
+  { src:"img/CINCO.jfif", caption:"Gracias por existir en mi vida" },
+  { src:"img/SEIS.jfif", caption:"Siempre juntos, siempre nosotros" },
+  { src:"img/SIETE.jfif", caption:"Siempre juntos, siempre nosotros" },
+  { src:"img/OCHO.jfif", caption:"Siempre juntos, siempre nosotros" },
+  { src:"img/NUEVE.jfif", caption:"Siempre juntos, siempre nosotros" },
+];
+const phrases = [
+  "Te amo", "Mi vida", "Para siempre",
+  "Amor infinito", "Te adoro", "Mi corazón",
+];
+// radio de la órbita en px
+const ORBIT_R = Math.min(window.innerWidth, window.innerHeight) * 0.38;
+
+// ══════════════════════════════════════════════
+//  INTRO STARS
+// ══════════════════════════════════════════════
+(function(){
+  const c=document.getElementById('intro-canvas');
+  const ctx=c.getContext('2d');
+  let stars=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight}
+  function init(){stars=[];for(let i=0;i<220;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+0.2,op:Math.random(),sp:Math.random()*0.015+0.004,off:Math.random()*Math.PI*2})}
+  let t=0;
+  function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,160,200,${(Math.sin(t*s.sp+s.off)*.4+.6)*s.op})`;ctx.fill()});t++;requestAnimationFrame(draw)}
+  window.addEventListener('resize',()=>{resize();init()});resize();init();draw();
+})();
+
+// ══════════════════════════════════════════════
+//  WARP
+// ══════════════════════════════════════════════
+function startWarp(){
+  const intro=document.getElementById('intro');
+  const warp=document.getElementById('warp');
+  const wc=document.getElementById('warp-canvas');
+  const ctx=wc.getContext('2d');
+  intro.classList.add('fade-out');
+  setTimeout(()=>intro.style.display='none',1200);
+  warp.classList.add('active');
+  wc.width=innerWidth;wc.height=innerHeight;
+  const cx=wc.width/2,cy=wc.height/2;
+  let speed=1,frame=0;
+  const streaks=Array.from({length:280},()=>({
+    angle:Math.random()*Math.PI*2,
+    dist:Math.random()*50+10,
+    len:Math.random()*30+8,
+    speed:Math.random()*2+1,
+    col:`hsl(${310+Math.random()*50},100%,${60+Math.random()*30}%)`
+  }));
+  function drawWarp(){
+    ctx.fillStyle=`rgba(0,0,0,${0.12+frame*0.003})`;ctx.fillRect(0,0,wc.width,wc.height);
+    speed=Math.min(speed+0.1,14);
+    streaks.forEach(s=>{
+      s.dist+=s.speed*speed*0.5;
+      const x1=cx+Math.cos(s.angle)*s.dist,y1=cy+Math.sin(s.angle)*s.dist;
+      const x2=cx+Math.cos(s.angle)*(s.dist+s.len*speed*0.25);
+      const y2=cy+Math.sin(s.angle)*(s.dist+s.len*speed*0.25);
+      ctx.strokeStyle=s.col;ctx.lineWidth=1.2;
+      ctx.globalAlpha=Math.min(1,s.dist/180);
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      ctx.globalAlpha=1;
+      if(s.dist>Math.max(wc.width,wc.height)){s.dist=5+Math.random()*20;s.angle=Math.random()*Math.PI*2}
+    });
+    frame++;
+    if(frame<90)requestAnimationFrame(drawWarp);
+    else{warp.style.opacity=0;setTimeout(()=>{warp.classList.remove('active');showGalaxy()},400)}
+  }
+  drawWarp();
+}
+
+// ══════════════════════════════════════════════
+//  SHOW GALAXY
+// ══════════════════════════════════════════════
+function showGalaxy(){
+  document.getElementById('galaxy').classList.add('visible');
+  initGalaxyBg();
+  initSpiral();         // agujero negro + espiral
+  initHeart();          // corazón emerge del agujero
+  buildOrbitItems();    // fotos + frases en órbita
+}
+
+// ══════════════════════════════════════════════
+//  GALAXY BACKGROUND
+// ══════════════════════════════════════════════
+function initGalaxyBg(){
+  const c=document.getElementById('galaxy-canvas');
+  const ctx=c.getContext('2d');
+  function resize(){c.width=innerWidth;c.height=innerHeight}
+  resize();
+  const stars=Array.from({length:300},()=>({
+    x:Math.random()*c.width,y:Math.random()*c.height,
+    r:Math.random()*1.5+0.2,op:Math.random()*0.7+0.3,
+    sp:Math.random()*0.007+0.002,off:Math.random()*Math.PI*2,
+    col:['#fff','#ffe0f0','#c0c0ff','#ffb0d0'][Math.floor(Math.random()*4)]
+  }));
+  const nebulas=Array.from({length:7},()=>({
+    x:Math.random()*c.width,y:Math.random()*c.height,
+    rx:90+Math.random()*180,ry:50+Math.random()*100,
+    col:['rgba(180,0,90,','rgba(100,0,150,','rgba(60,0,120,','rgba(200,30,100,'][Math.floor(Math.random()*4)],
+    op:0.04+Math.random()*0.07,dx:(Math.random()-.5)*0.04,dy:(Math.random()-.5)*0.03,rot:Math.random()*Math.PI*2
+  }));
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ctx.fillStyle='#010005';ctx.fillRect(0,0,c.width,c.height);
+    nebulas.forEach(n=>{
+      n.x+=n.dx;n.y+=n.dy;
+      if(n.x<-300)n.x=c.width+300;if(n.x>c.width+300)n.x=-300;
+      if(n.y<-200)n.y=c.height+200;if(n.y>c.height+200)n.y=-200;
+      ctx.save();ctx.translate(n.x,n.y);ctx.rotate(n.rot+t*0.0002);
+      const g=ctx.createRadialGradient(0,0,0,0,0,n.rx);
+      g.addColorStop(0,n.col+(n.op*2.5)+')');g.addColorStop(0.5,n.col+n.op+')');g.addColorStop(1,n.col+'0)');
+      ctx.fillStyle=g;ctx.scale(1,n.ry/n.rx);ctx.beginPath();ctx.arc(0,0,n.rx,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+    stars.forEach(s=>{
+      const tw=Math.sin(t*s.sp+s.off)*0.4+0.6;
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=s.col;ctx.globalAlpha=s.op*tw;ctx.fill();
+      if(s.r>1){ctx.globalAlpha=s.op*tw*0.15;ctx.beginPath();ctx.arc(s.x,s.y,s.r*4,0,Math.PI*2);ctx.fill()}
+      ctx.globalAlpha=1;
+    });
+    t++;requestAnimationFrame(draw);
+  }
+  draw();
+  window.addEventListener('resize',resize);
+}
+
+// ══════════════════════════════════════════════
+//  SPIRAL / AGUJERO NEGRO
+// ══════════════════════════════════════════════
+function initSpiral(){
+  const c=document.getElementById('spiral-canvas');
+  const SIZE=Math.min(innerWidth,innerHeight)*0.55;
+  c.width=SIZE;c.height=SIZE*0.45;
+  const ctx=c.getContext('2d');
+  const cx=SIZE/2,cy=c.height/2;
+  let rot=0;
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    // spiral arms
+    for(let arm=0;arm<3;arm++){
+      const armOff=arm*(Math.PI*2/3);
+      for(let i=0;i<120;i++){
+        const a=i*0.18+rot+armOff;
+        const r=(i/120)*cx*0.9;
+        const x=cx+Math.cos(a)*r;
+        const y=cy+Math.sin(a)*r*0.28;
+        const alpha=Math.max(0,(1-i/120)*0.35);
+        const hue=320+i*0.4;
+        ctx.beginPath();
+        ctx.arc(x,y,Math.max(0.5,(1-i/120)*3),0,Math.PI*2);
+        ctx.fillStyle=`hsla(${hue},100%,65%,${alpha})`;
+        ctx.fill();
+      }
+    }
+    // black hole center
+    
+    // glow ring
+    ctx.beginPath();ctx.ellipse(cx,cy,SIZE*0.065,SIZE*0.02,0,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,60,150,0.6)';ctx.lineWidth=2;ctx.stroke();
+    rot+=0.008;requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ══════════════════════════════════════════════
+//  HEART — emerge desde el agujero negro
+// ══════════════════════════════════════════════
+function initHeart(){
+  const c=document.getElementById('heart-canvas');
+  const SIZE=Math.min(innerWidth,innerHeight)*0.38;
+  c.width=SIZE;c.height=SIZE;
+  const ctx=c.getContext('2d');
+
+  // heart outline points
+  const hpts=[];
+  for(let a=0;a<Math.PI*2;a+=0.05){
+    const x=16*Math.pow(Math.sin(a),3);
+    const y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));
+    hpts.push({x,y});
+  }
+
+  // particles distributed inside heart
+  const particles=Array.from({length:380},()=>{
+    const idx=Math.floor(Math.random()*hpts.length);
+    const p=hpts[idx];
+    const t2=Math.random();
+    return {
+      bx:p.x*t2, by:p.y*t2,
+      ox:0, oy:0,
+      r:Math.random()*2.2+0.4,
+      op:Math.random()*0.8+0.2,
+      sp:Math.random()*0.04+0.01,
+      off:Math.random()*Math.PI*2,
+      col:['#ff4d8f','#ff80b3','#ff006a','#ffb3cc','#ff3399'][Math.floor(Math.random()*5)]
+    };
+  });
+
+  // outer glow particles on outline
+  const glowPts=Array.from({length:90},()=>{
+    const p=hpts[Math.floor(Math.random()*hpts.length)];
+    return {bx:p.x,by:p.y,r:Math.random()*2+0.5,op:Math.random()*0.9+0.1,
+      sp:Math.random()*0.05+0.01,off:Math.random()*Math.PI*2};
+  });
+
+  const scale=SIZE/38;
+  const ox=SIZE/2,
+      oy=SIZE/2-SIZE*0.08;
+
+  // emerge animation
+  let emerge=0; // 0→1
+  const EMERGE_FRAMES=120;
+  let t=0;
+
+  function draw(){
+    ctx.clearRect(0,0,SIZE,SIZE);
+    ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
+
+    const progress=Math.min(emerge/EMERGE_FRAMES,1);
+    // ease out
+    const eased=1-Math.pow(1-progress,3);
+
+    // draw particles scaled from 0 to full
+    ctx.save();ctx.scale(eased,eased);
+
+    // inner particles
+    particles.forEach(p=>{
+      const tw=Math.sin(t*p.sp+p.off)*0.3+0.7;
+      const jx=Math.sin(t*p.sp*1.3+p.off)*0.3;
+      const jy=Math.cos(t*p.sp*0.9+p.off)*0.3;
+      ctx.beginPath();ctx.arc(p.bx+jx,p.by+jy,p.r/scale,0,Math.PI*2);
+      ctx.fillStyle=p.col;ctx.globalAlpha=p.op*tw*eased;ctx.fill();ctx.globalAlpha=1;
+    });
+
+    // outline glow
+    ctx.beginPath();
+    hpts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+    ctx.closePath();
+    ctx.strokeStyle=`rgba(255,77,143,${0.6*eased})`;
+    ctx.lineWidth=0.6/scale;
+    ctx.shadowColor='#ff006a';ctx.shadowBlur=8/scale;ctx.stroke();ctx.shadowBlur=0;
+
+    // outline sparkles
+    glowPts.forEach(p=>{
+      const tw=Math.sin(t*p.sp+p.off)*0.4+0.6;
+      const jx=Math.sin(t*p.sp*1.5+p.off)*0.5;
+      const jy=Math.cos(t*p.sp*1.2+p.off)*0.5;
+      ctx.beginPath();ctx.arc(p.bx+jx,p.by+jy,p.r/scale,0,Math.PI*2);
+      ctx.fillStyle='#ff80b3';ctx.globalAlpha=p.op*tw*eased;ctx.fill();ctx.globalAlpha=1;
+    });
+
+    ctx.restore();ctx.restore();
+    if(emerge<EMERGE_FRAMES)emerge++;
+    t++;requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ══════════════════════════════════════════════
+//  BUILD ORBIT ITEMS
+//  Coloca fotos y frases equidistantes en el anillo
+//  El anillo ya rota en CSS rotateY, así que solo
+//  posicionamos en X (radio) con translateX
+// ══════════════════════════════════════════════
+function buildOrbitItems(){
+  const ring=document.getElementById('orbit-ring');
+  const R=Math.min(innerWidth,innerHeight)*0.75;
+  const items=[];
+
+  photos.forEach((p,i)=>items.push({type:'photo',data:p,idx:i}));
+  phrases.forEach((ph,i)=>items.push({type:'phrase',data:ph,idx:i}));
+
+  const total=items.length;
+  items.forEach((item,i)=>{
+    const angle=(i/total)*Math.PI*2;
+    const x = Math.cos(angle) * R;
+    const z = Math.sin(angle) * R;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'orbit-item';
+
+    wrap.style.left = `${x}px`;
+    wrap.style.top = `0px`;
+
+    wrap.style.transform =
+    `translate(-50%, -50%) translateZ(${z}px)`;
+
+    if(item.type==='photo'){
+      const bub=document.createElement('div');
+      bub.className='photo-bubble';
+      bub.onclick=()=>openPhoto(item.idx);
+      if(item.data.src){
+        const img=document.createElement('img');
+        img.src=item.data.src;bub.appendChild(img);
+      } else {
+        bub.innerHTML=`<div class="ph-icon">📷</div><div>Foto ${item.idx+1}</div>`;
+      }
+      wrap.appendChild(bub);
+    } else {
+      const ph=document.createElement('div');
+      ph.className='float-phrase';
+      ph.textContent=item.data;
+      wrap.appendChild(ph);
+    }
+    ring.appendChild(wrap);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  LIGHTBOX
+// ══════════════════════════════════════════════
+function openPhoto(idx){
+  const p=photos[idx];
+  const lb=document.getElementById('lightbox');
+  const img=document.getElementById('lightbox-img');
+  const ph=document.getElementById('lightbox-ph');
+  if(p.src){img.src=p.src;img.style.display='block';ph.style.display='none'}
+  else{img.style.display='none';ph.style.display='flex'}
+  document.getElementById('lightbox-caption').textContent=p.caption;
+  lb.classList.add('open');
+}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open')}
+document.getElementById('lightbox').addEventListener('click',function(e){if(e.target===this)closeLightbox()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox()});
+</script>
+</body>
+</html>
